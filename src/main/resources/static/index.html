@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="UTF-8">
+        <title>ToDoList</title>
+    </head>
+
+    <body>
+        <h1>ToDoList</h1>
+
+        <h2>AddTask</h2>
+        <input type="text" id="taskTitle" placeholder="Task's name">
+        <button onclick="addTask()">add</button>
+
+        <h2>TaskList</h2>
+        <ul id="taskList"></ul>
+
+        <script>
+
+      async function loadTasks() {
+            try {
+                const response = await fetch('/tasks');
+                const tasks = await response.json();
+                const ul = document.getElementById('taskList');
+                ul.innerHTML = '';
+
+                tasks.forEach(task => {
+                    const li = document.createElement('li');
+                    li.textContent = task.id + ': ' + task.title + ' [' + (task.done ? '完了' : '未完了') + '] ';
+
+                    // 削除ボタン
+                    const delButton = document.createElement('button');
+                    delButton.textContent = '削除';
+                    delButton.style.marginLeft = '10px';
+                    delButton.onclick = async () => {
+                        await fetch('/tasks/' + task.id, { method: 'DELETE' });
+                        loadTasks(); // 削除後にリスト更新
+                    };
+
+                    li.appendChild(delButton);
+                    ul.appendChild(li);
+                });
+            } catch (error) {
+                console.error("タスクの取得に失敗:", error);
+            }
+        }
+
+            async function addTask() {
+                const title = document.getElementById('taskTitle').value;
+                if(!title){
+                    alert("No task's name");
+                    return;
+                }
+                await fetch('/tasks',{
+                    method:'POST',
+                    headers:{'Content-Type': 'application/json'},
+                    body: JSON.stringify({title:title,done:false})
+                });
+                document.getElementById('taskTitle').vaue='';
+                loadTasks();
+            }
+            loadTasks();
+        </script>
+    </body>
+</html>
